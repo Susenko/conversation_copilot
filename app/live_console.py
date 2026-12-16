@@ -1,6 +1,7 @@
-"""T1 (консольная версия): потоковая транскрибация ME/THEM в терминал.
+"""Консольная версия: потоковая транскрибация ME/THEM + детекция вопросов THEM и подсказки.
 
 Запуск:  .venv/bin/python -m app.live_console [--channels me,them] [--no-partials] [--levels]
+         [--no-hints] [--show-skipped]
 Остановка: Ctrl+C.
 """
 
@@ -19,10 +20,13 @@ from dotenv import load_dotenv
 
 from app.audio.capture import capture_pcm
 from app.audio.vad import Segmenter
+from app.detection.advisor import Advice, Advisor
+from app.detection.engine import HintEngine
 from app.stt.realtime import RealtimeTranscriber, TranscriptEvent
 
 COLORS = {"me": "\033[36m", "them": "\033[33m"}
 DIM, RESET, CLEAR_LINE = "\033[2m", "\033[0m", "\r\033[2K"
+BOLD, GREEN = "\033[1m", "\033[32m"
 
 
 class Console:
@@ -65,6 +69,20 @@ class Console:
         stamp = datetime.fromtimestamp(event.started_at or time.time()).strftime("%H:%M:%S")
         label = f"{self._color(event.channel)}{event.channel.upper():>4}{self._reset()}"
         self.line(f"[{stamp}] {label}: {event.text}")
+
+    def advice(self, advice: Advice, show_skipped: bool) -> None:
+        tty = self.tty
+        if advice.event != "needs_response" or advice.addressed_to != "candidate":
+            if show_skipped:
+                self.line(f"{DIM if tty else ''}   · {advice.event} ({advice.addressed_to},"
+                          f" {advice.latency_s:.1f}s){RESET if tty else ''}")
+            return
+        head = f"{advice.kind.upper()}" + (" · follow-up" if advice.is_follow_up else "")
+        self.line(f"{GREEN if tty else ''}   ▶ {head}: {advice.question}"
+                  f"{DIM if tty else ''}  ({advice.latency_s:.1f}s){RESET if tty else ''}")
+        for hint in advice.hints:
+            self.line(f"     {BOLD if tty else ''}{hint['keyword']}{RESET if tty else ''}"
+                      f" — {hint['description']}")
 
     def status(self, channel: str, message: str) -> None:
         self.line(f"{DIM if self.tty else ''}[{channel.upper()}] {message}{self._reset()}")
@@ -119,6 +137,8 @@ async def main() -> int:
     parser.add_argument("--channels", default="me,them", help="me,them | me | them")
     parser.add_argument("--no-partials", action="store_true", help="не показывать промежуточный текст")
     parser.add_argument("--levels", action="store_true", help="печатать уровень сигнала раз в секунду")
+    parser.add_argument("--no-hints", action="store_true", help="только транскрипция, без анализа")
+    parser.add_argument("--show-skipped", action="store_true", help="показывать реплики без реакции")
     args = parser.parse_args()
 
     api_key = os.environ.get("OPENAI_API_KEY", "")
@@ -138,6 +158,21 @@ async def main() -> int:
         return 2
 
     console = Console(show_partials=not args.no_partials)
+    engine: HintEngine | None = None
+    if not args.no_hints:
+        hint_model = os.environ.get("HINT_MODEL", "gpt-6-luna")
+        advisor = Advisor(hint_model, os.environ.get("HINT_LANGUAGE", "українська"),
+                          os.environ.get("ME_NAME", ""))
+        engine = HintEngine(advisor,
+                            on_advice=lambda a: console.advice(a, args.show_skipped),
+                            on_status=lambda m: console.status("hints", m))
+        console.line(f"Подсказки: {hint_model}")
+
+    def on_transcript(event: TranscriptEvent) -> None:
+        console.transcript(event)
+        if engine and event.is_final:
+            engine.on_final(event)
+
     console.line(f"Модель: {model}. Каналы: " + ", ".join(f"{c.upper()}={sources[c]}" for c in channels))
     console.line("Ctrl+C — остановить.")
 
@@ -145,7 +180,7 @@ async def main() -> int:
     for name in channels:
         transcriber = RealtimeTranscriber(
             channel=name, api_key=api_key, model=model, languages=languages,
-            on_event=console.transcript, on_status=console.status,
+            on_event=on_transcript, on_status=console.status,
         )
         active.append(Channel(name, sources[name], transcriber, console, args.levels))
 
@@ -190,6 +225,8 @@ async def main() -> int:
     finally:
         cleaning_up = True
         await cancel_all([*capture_tasks, *stt_tasks])
+        if engine:
+            await engine.close()
         console.line("Остановлено.")
     return exit_code
 

@@ -10,9 +10,9 @@ Source of product requirements: the Google Doc "Conversation Copilot — Feature
 |---|---|---|
 | audio | `app/audio/` | ffmpeg/PulseAudio capture (ME = mic, THEM = system monitor), local VAD |
 | stt | `app/stt/` | OpenAI Realtime transcription client (one connection per channel) |
-| conversation | `app/conversation/` | conversation store, TranscriptEvent history |
-| detection | `app/detection/` | addressed-question detector (QuestionEvent) |
-| hints | `app/hints/` | hint generation (HintCard) |
+| conversation | `app/conversation/` | conversation store: final utterances ordered by audio start |
+| detection | `app/detection/` | `advisor.py`: one LLM call → needs_response/no_action + hints; `engine.py`: triggers on THEM finals, cancels stale analysis |
+| hints | `app/hints/` | separate hint generation (only if split from detection later) |
 | knowledge | `app/knowledge/` | Experience Vault loader (private data stays outside Git) |
 | web | `app/web/` | FastAPI + WebSocket UI |
 | console | `app/live_console.py` | console runner |
