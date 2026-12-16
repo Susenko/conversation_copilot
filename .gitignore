@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+# Аудио, транскрипты и личные данные сессий не коммитятся
+*.mp3
+*.wav
+*.ogg
+*.pcm
+recordings/
+transcripts/
+sessions/
+knowledge_private/
