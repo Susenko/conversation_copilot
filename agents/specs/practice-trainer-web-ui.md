@@ -51,12 +51,12 @@ One process per mode, same server and page. The console output keeps working wit
 **Server → page:** `{"v": 1, "type": "card", "id": "…", "mode": "copilot|practice", "kind": "…", "title": "…",
 "lines": ["…"], "ts": 0}`. A card with an existing `id` replaces the old one.
 - copilot kinds: `transcript`, `partial`, `hint`, `answer`, `status`
-- practice kinds: `task`, `hint`, `check`, `timer`, `debrief`, `status`
+- practice kinds: `task`, `hint`, `check`, `debrief`, `status`
 
 `HintCard` in the feature plan must be compared with this format in S2, before copilot hints are sent to the
 page; its field names win on conflict.
 
-**Page → server (practice only):** `set_task`, `next_hint`, `check`, `reveal_case`, `start_timer`, `finish`.
+**Page → server (practice only):** `next_hint`, `check`, `reveal_case`, `start_timer`, `finish`.
 
 **Checking a solution**
 1. `solution.php` defines `solution(...)`; a small harness calls it with JSON arguments.
@@ -83,6 +83,11 @@ None.
 - One front end for the trainer and the classic copilot; text first, stickies later. → operator, 2026-12-29.
 - PHP runs in the Docker image `php:8-cli` without network. → operator, 2026-12-29.
 - Explanations are in Russian (`PRACTICE_LANGUAGE`); `HINT_LANGUAGE` stays as is. → operator, 2026-12-29.
+- No ticking timer: remaining time is a line in each trainer response. → operator, 2026-12-29.
+- The task comes from `practice_workspace/task.md`, picked up on save. → operator, 2026-12-29.
+- Camera capture of the screen was requested again and stays out of scope: it would work the same way in a
+  real exam. → agent, 2026-12-29.
+- S3 is split into nano-steps S3a–S3c; S3a goes before S2. → operator, 2026-12-29.
 - Process: fast mode, steps are committed straight to `develop` with `(S<n>)` in the subject.
 
 ## Tasks
@@ -91,18 +96,20 @@ None.
 |---|---|---|---|---|---|
 | S1 | Web server, hub and minimal page with synthetic demo cards | R1, R3 | `python -m app.web --demo`, open `http://127.0.0.1:8765` | ~250 lines | approved |
 | S2 | `--web` flag in `live_console`: transcript, hints and answers on the page | R2 | `python -m app.live_console --text --web`, type a question | ~120 lines | approved |
-| S3 | Practice mode: paste a task, get an explanation; hint levels on a button | R4, R5, R9 | `python -m app.practice`, paste a task, press "Hint" four times | ~350 lines | approved |
+| S3a | Practice mode: `task.md` appears on the page on every save, no LLM | R4 | `python -m app.practice`, save `practice_workspace/task.md` | ~150 lines | approved |
+| S3b | Explanation of the task in Russian | R4 | Save a task in English, read the explanation | ~150 lines | approved |
+| S3c | "Hint" button with four levels | R5, R9 | Press "Hint" four times | ~200 lines | approved |
 | S4 | PHP runner and check against statement examples, on save and on a button | R6, R7 | Save a wrong, then a correct `solution.php` | ~300 lines | approved |
 | S5 | Edge-case tests with the verified reference solution; category first, input on request | R7 | Submit a solution that fails on empty input | ~250 lines | approved |
-| S6 | Timer, mock exam mode with locked hints, debrief | R8, R9 | Start a 2-minute mock exam, try to get a hint | ~250 lines | approved |
+| S6 | Time limit, remaining time in responses, mock exam mode with locked hints, debrief | R8, R9 | Start a 2-minute mock exam, try to get a hint | ~250 lines | approved |
 
-S1–S5 are the agreed minimum. Risk flags: S2 `privacy` (transcripts reach the browser), S3 and S5 `cost`
+S1–S5 are the agreed minimum. Risk flags: S2 `privacy` (transcripts reach the browser), S3b, S3c and S5 `cost`
 (LLM calls), S4 `infra` (code execution). S2 and S4 need human review.
 
 Every step: unit tests with a fake LLM client, the verification commands and privacy check from `AGENTS.md`,
-and an update of `README.md`. S1 adds `fastapi` and `uvicorn` to `requirements.txt`; S3 adds the `practice`
+and an update of `README.md`. S1 adds `fastapi` and `uvicorn` to `requirements.txt`; S3a adds the `practice`
 area to the `AGENTS.md` map and `practice_workspace/` (holds `solution.php`) to `.gitignore`.
-Model names are checked against the current OpenAI docs in S3.
+Model names are checked against the current OpenAI docs in S3b.
 
 ## Out of scope
 - Camera, screenshots and screen reading; use during a real exam or assessment.

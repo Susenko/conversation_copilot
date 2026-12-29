@@ -17,7 +17,7 @@ DEMO = [
          ["Найти два элемента массива, дающих в сумме target.", "Пример: [2, 7, 11], target 9 → [0, 1]"]),
     Card("p2", "practice", "hint", "Подсказка 1 из 4",
          ["Что нужно помнить о пройденных числах, чтобы не искать пару вторым циклом?"]),
-    Card("p3", "practice", "check", "Есть проблема", ["Категория: одинаковые числа во входных данных"]),
+    Card("p3", "practice", "check", "Есть проблема", ["Категория: одинаковые числа во входных данных", "Осталось 42 мин"]),
 ]
 
 
@@ -25,11 +25,6 @@ async def play_demo(hub: Hub) -> None:
     for card in DEMO:
         hub.publish(card)
         await asyncio.sleep(1)
-    left = 120
-    while True:  # одна карточка обновляется на месте
-        hub.publish(Card("timer", "practice", "timer", "Осталось", [f"{left // 60}:{left % 60:02d}"]))
-        await asyncio.sleep(1)
-        left = left - 1 if left else 120
 
 
 async def main() -> int:

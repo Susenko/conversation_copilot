@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass, field
 
 KINDS = {
     "copilot": {"transcript", "partial", "hint", "answer", "status"},
-    "practice": {"task", "hint", "check", "timer", "debrief", "status"},
+    "practice": {"task", "hint", "check", "debrief", "status"},
 }
 
 

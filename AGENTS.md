@@ -14,6 +14,7 @@ Source of product requirements: the Google Doc "Conversation Copilot — Feature
 | detection | `app/detection/` | `advisor.py`: one LLM call → needs_response/no_action + hints; `engine.py`: triggers on THEM finals, cancels stale analysis |
 | hints | `app/hints/` | separate hint generation (only if split from detection later) |
 | knowledge | `app/knowledge/` | Experience Vault loader (private data stays outside Git) |
+| practice | `app/practice/` | PHP practice trainer: task from `practice_workspace/task.md` (not in Git) → cards on the web page |
 | web | `app/web/` | FastAPI + WebSocket UI |
 | console | `app/live_console.py` | console runner |
 | docs | `README.md`, `AGENTS.md`, `agents/` | docs and specs |
