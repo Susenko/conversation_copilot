@@ -1,0 +1,10 @@
+:root { color-scheme: light dark; --line: light-dark(#d5d5d5, #444); --dim: light-dark(#666, #aaa); }
+body { max-width: 760px; margin: 0 auto; padding: 16px; font: 18px/1.45 system-ui, sans-serif; }
+header { display: flex; justify-content: space-between; align-items: baseline; }
+h1 { font-size: 18px; margin: 0; }
+#state, #empty { color: var(--dim); font-size: 15px; }
+.card { border-top: 1px solid var(--line); padding: 12px 0; overflow-wrap: anywhere; }
+.card h2 { font-size: 15px; margin: 0 0 4px; color: var(--dim); }
+.card p { margin: 0 0 4px; white-space: pre-wrap; }
+.card[data-kind="hint"] p, .card[data-kind="answer"] p { font-size: 21px; }
+.card[data-kind="partial"], .card[data-kind="status"] { color: var(--dim); }
