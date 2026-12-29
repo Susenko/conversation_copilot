@@ -18,7 +18,8 @@
 **Practice trainer**
 - **R4** — The operator pastes a practice task (usually in English). The app explains it in the operator's
   language: what is asked, key English terms, constraints, worked examples.
-- **R5** — Hints come gradually, only on request: guiding question → approach → useful PHP functions → pseudocode.
+- **R5** — Hints come gradually, only on request: explanation with examples → guiding question → task type
+  (hash map, array…) → useful PHP functions → approach → PHP code example.
 - **R6** — The operator writes PHP in their own editor. The app checks `solution.php` on save or on a button.
 - **R7** — The check says whether the solution is right and which edge cases are missed. It names the category
   first and shows a concrete failing input only on request.
@@ -56,7 +57,7 @@ One process per mode, same server and page. The console output keeps working wit
 `HintCard` in the feature plan must be compared with this format in S2, before copilot hints are sent to the
 page; its field names win on conflict.
 
-**Page → server (practice only):** `next_hint`, `check`, `reveal_case`, `start_timer`, `finish`.
+**Page → server (practice only):** `set_task`, `next_hint`, `simpler`, `ask`, `check`, `reveal_case`, `start_timer`, `finish`.
 
 **Checking a solution**
 1. `solution.php` defines `solution(...)`; a small harness calls it with JSON arguments.
@@ -87,6 +88,14 @@ None.
 - The task comes from `practice_workspace/task.md`, picked up on save. → operator, 2026-12-29.
 - Camera capture of the screen was requested again and stays out of scope: it would work the same way in a
   real exam. → agent, 2026-12-29.
+- The task field is pinned on the left, hints open on the right one per click; the explanation is the first
+  hint, PHP functions come before the approach. → operator, 2026-12-29.
+- Pseudocode is dropped; task type and a PHP code example are added. → operator, 2026-12-29. The example shows
+  the technique on a simpler problem, not a solution of the task (R9). → agent, 2026-12-29.
+- Hints are detailed lessons (plain words, examples, step-by-step traces), not short notes; cards may carry
+  `blocks` of heading/text/code. → operator, 2026-12-29.
+- Every lesson has "explain simpler", a question field and "next hint"; answers are added to the same lesson.
+  → operator, 2026-12-29.
 - S3 is split into nano-steps S3a–S3c; S3a goes before S2. → operator, 2026-12-29.
 - Process: fast mode, steps are committed straight to `develop` with `(S<n>)` in the subject.
 
@@ -98,7 +107,7 @@ None.
 | S2 | `--web` flag in `live_console`: transcript, hints and answers on the page | R2 | `python -m app.live_console --text --web`, type a question | ~120 lines | approved |
 | S3a | Practice mode: `task.md` appears on the page on every save, no LLM | R4 | `python -m app.practice`, save `practice_workspace/task.md` | ~150 lines | approved |
 | S3b | Explanation of the task in Russian | R4 | Save a task in English, read the explanation | ~150 lines | approved |
-| S3c | "Hint" button with four levels | R5, R9 | Press "Hint" four times | ~200 lines | approved |
+| S3c | "Hint" button, six levels including the explanation | R5, R9 | Press the hint button six times | ~200 lines | approved |
 | S4 | PHP runner and check against statement examples, on save and on a button | R6, R7 | Save a wrong, then a correct `solution.php` | ~300 lines | approved |
 | S5 | Edge-case tests with the verified reference solution; category first, input on request | R7 | Submit a solution that fails on empty input | ~250 lines | approved |
 | S6 | Time limit, remaining time in responses, mock exam mode with locked hints, debrief | R8, R9 | Start a 2-minute mock exam, try to get a hint | ~250 lines | approved |

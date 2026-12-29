@@ -1,3 +1,4 @@
+import asyncio
 import unittest
 
 from fastapi.testclient import TestClient
@@ -52,8 +53,17 @@ class ServerTest(unittest.TestCase):
     def connect(self, **headers):
         return self.client.websocket_connect(f"{BASE.replace('http', 'ws')}/ws", headers=headers)
 
+    @staticmethod
+    def finish(ws):
+        """Дать обработчику завершиться: TestClient при выходе сразу его отменяет."""
+        ws.close()
+        ws.portal.call(asyncio.sleep, 0.05)
+
     def test_page_is_served(self):
-        self.assertIn("app.js", self.client.get("/").text)
+        page = self.client.get("/").text
+        self.assertIn("app.js", page)
+        self.assertIn('type="module"', page)
+        self.assertEqual(self.client.get("/practice.mjs").status_code, 200)
 
     def test_foreign_host_is_rejected(self):
         self.assertEqual(self.client.get("/", headers={"host": "evil.example"}).status_code, 400)
@@ -61,6 +71,16 @@ class ServerTest(unittest.TestCase):
     def test_own_page_gets_cards(self):
         with self.connect(origin=BASE) as ws:
             self.assertEqual(ws.receive_json()["lines"], ["<b>text</b>"])
+            self.finish(ws)
+
+    def test_commands_reach_the_session(self):
+        received = []
+        self.client = TestClient(create_app(self.hub, on_command=received.append), base_url=BASE)
+        with self.connect(origin=BASE) as ws:
+            for text in ("not json", "[]", '{"v": 2, "type": "next_hint"}', '{"v": 1, "type": "next_hint"}'):
+                ws.send_text(text)
+            self.finish(ws)
+        self.assertEqual(received, [{"v": 1, "type": "next_hint"}])
 
     def test_foreign_or_missing_origin_is_rejected(self):
         for headers in ({"origin": "http://evil.example"}, {}):

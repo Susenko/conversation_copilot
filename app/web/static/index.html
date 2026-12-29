@@ -9,7 +9,14 @@
 </head>
 <body>
 <header><h1>Conversation Copilot</h1><span id="state" role="status">подключение…</span></header>
+<section id="task-panel" aria-labelledby="task-panel-title" hidden>
+  <h2 id="task-panel-title">Задача</h2>
+  <textarea id="task-text" spellcheck="false" aria-labelledby="task-panel-title" placeholder="Вставьте сюда условие задачи"></textarea>
+  <button id="task-save" type="button">Сохранить задачу</button>
+  <button id="hint-next" type="button">Получить подсказку</button>
+  <p id="task-message" role="status"></p>
+</section>
 <main id="cards"><p id="empty">Пока пусто: карточки появятся здесь.</p></main>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

@@ -23,6 +23,7 @@ class Card:
     kind: str
     title: str = ""
     lines: list[str] = field(default_factory=list)
+    blocks: list[dict] = field(default_factory=list)  # {"kind": heading|text|code|followup, "text"} после lines
     ts: float = field(default_factory=time.time)
 
     def __post_init__(self) -> None:
@@ -40,6 +41,7 @@ class Hub:
         self.history = history
         self.queue_size = queue_size
         self._cards: OrderedDict[str, dict] = OrderedDict()
+        self._state: dict | None = None
         self._queues: set[asyncio.Queue] = set()
 
     def publish(self, card: Card) -> None:
@@ -47,6 +49,18 @@ class Hub:
         self._cards[card.id] = message  # замена сохраняет место карточки
         while len(self._cards) > self.history:
             self._cards.popitem(last=False)
+        self._send(message)
+
+    def remove(self, card_id: str) -> None:
+        if self._cards.pop(card_id, None):
+            self._send({"v": 1, "type": "remove", "id": card_id})
+
+    def set_state(self, state: dict) -> None:
+        """Состояние тренировки целиком: новая вкладка получает только последнее."""
+        self._state = {"v": 1, "type": "practice", **state}
+        self._send(self._state)
+
+    def _send(self, message: dict) -> None:
         for queue in self._queues:
             if queue.full():
                 queue.get_nowait()  # отставшая вкладка теряет самое старое
@@ -54,7 +68,9 @@ class Hub:
 
     def subscribe(self) -> asyncio.Queue:
         """Очередь новой вкладки; уже показанные карточки лежат в ней сразу."""
-        queue: asyncio.Queue = asyncio.Queue(max(self.queue_size, self.history))
+        queue: asyncio.Queue = asyncio.Queue(max(self.queue_size, self.history + 1))
+        if self._state:
+            queue.put_nowait(self._state)
         for message in self._cards.values():
             queue.put_nowait(message)
         self._queues.add(queue)

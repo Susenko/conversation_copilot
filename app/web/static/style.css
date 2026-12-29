@@ -8,3 +8,31 @@ h1 { font-size: 18px; margin: 0; }
 .card p { margin: 0 0 4px; white-space: pre-wrap; }
 .card[data-kind="hint"] p, .card[data-kind="answer"] p { font-size: 21px; }
 .card[data-kind="partial"], .card[data-kind="status"] { color: var(--dim); }
+
+/* Тренировка: слева закреплённая задача, справа подсказки; в узком окне задача закреплена сверху. */
+#task-panel h2 { font-size: 15px; margin: 0 0 8px; }
+#task-panel button { font: inherit; padding: 8px 12px; cursor: pointer; }
+#task-panel button:disabled { cursor: default; }
+#task-text { box-sizing: border-box; width: 100%; height: 55vh; resize: vertical; font: 15px/1.45 ui-monospace, monospace; }
+#hint-next { display: block; width: 100%; margin-top: 8px; font-weight: 600; }
+#task-message { color: var(--dim); font-size: 15px; margin: 8px 0 0; }
+body.practice { max-width: 1400px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 32px; }
+body.practice header { grid-column: 1 / -1; margin-bottom: 16px; }
+body.practice #task-panel { grid-column: 1; grid-row: 2 / span 2; align-self: start; position: sticky; top: 16px; }
+body.practice #cards { grid-column: 2; }
+@media (max-width: 800px) {
+  body.practice { display: block; }
+  body.practice #task-panel { top: 0; z-index: 1; background: Canvas; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  body.practice #task-text { height: 20vh; }
+  body.practice #cards .card { scroll-margin-top: 45vh; }
+}
+.card h3 { font-size: 19px; margin: 20px 0 6px; }
+.card pre { margin: 8px 0 12px; padding: 12px; overflow-x: auto; border-radius: 8px; background: light-dark(#f3f3f3, #222);
+  font: 15px/1.5 ui-monospace, monospace; }
+body.practice .card[data-kind="hint"] p { font-size: 18px; margin-bottom: 8px; }
+body.practice .card { scroll-margin-top: 8px; }
+.card .followup { border-left: 4px solid; padding-left: 10px; margin-top: 28px; scroll-margin-top: 12px; }
+.lesson-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.lesson-actions button, .lesson-actions input { font: inherit; font-size: 16px; padding: 8px 12px; }
+.lesson-actions input { flex: 1 1 60%; min-width: 0; }
+@media (max-width: 800px) { .card .followup { scroll-margin-top: 45vh; } }

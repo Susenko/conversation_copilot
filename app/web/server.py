@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+from collections.abc import Callable
 from pathlib import Path
 
 import uvicorn
@@ -21,7 +23,18 @@ PORT = 8765
 STATIC = Path(__file__).parent / "static"
 
 
-def create_app(hub: Hub, port: int = PORT) -> FastAPI:
+def handle_command(raw: str, on_command: Callable[[dict], None] | None) -> None:
+    """Команды тренировки; непонятные сообщения игнорируются."""
+    try:
+        message = json.loads(raw)
+    except ValueError:
+        return
+    if on_command and isinstance(message, dict) and message.get("v") == 1:
+        on_command(message)
+
+
+def create_app(hub: Hub, port: int = PORT,
+               on_command: Callable[[dict], None] | None = None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=[HOST, "localhost"])
     origins = {f"http://{HOST}:{port}", f"http://localhost:{port}"}
@@ -38,9 +51,9 @@ def create_app(hub: Hub, port: int = PORT) -> FastAPI:
             while True:
                 await ws.send_json(await queue.get())
 
-        async def receive() -> None:  # команд пока нет; нужен, чтобы заметить закрытие вкладки
+        async def receive() -> None:
             while True:
-                await ws.receive_text()
+                handle_command(await ws.receive_text(), on_command)
 
         tasks = [asyncio.create_task(send()), asyncio.create_task(receive())]
         try:
@@ -58,7 +71,8 @@ def create_app(hub: Hub, port: int = PORT) -> FastAPI:
     return app
 
 
-def create_server(hub: Hub, port: int = PORT) -> uvicorn.Server:
-    config = uvicorn.Config(create_app(hub, port), host=HOST, port=port,
+def create_server(hub: Hub, port: int = PORT,
+                 on_command: Callable[[dict], None] | None = None) -> uvicorn.Server:
+    config = uvicorn.Config(create_app(hub, port, on_command=on_command), host=HOST, port=port,
                             log_level="warning", timeout_graceful_shutdown=1)
     return uvicorn.Server(config)
